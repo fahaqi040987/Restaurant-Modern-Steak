@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import './google.css';
 
-interface GoogleLoginButtonProps {
+export interface GoogleLoginButtonProps {
   className?: string;
   disabled?: boolean;
-  onSuccess?: (user: any) => void;
+  /** Called when the OAuth redirect cannot be started (e.g. missing client id). */
   onError?: (error: string) => void;
   redirectUri?: string;
 }
@@ -14,7 +14,6 @@ interface GoogleLoginButtonProps {
 export function GoogleLoginButton({
   className,
   disabled,
-  onSuccess,
   onError,
   redirectUri,
 }: GoogleLoginButtonProps) {

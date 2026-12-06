@@ -116,7 +116,7 @@ function GoogleCallbackPage() {
             }
           }, 500)
         }
-      } catch (err) {
+      } catch {
         setState({
           status: 'error',
           message: 'Unable to connect to the server. Please try again.',

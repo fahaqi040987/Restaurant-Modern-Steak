@@ -1366,7 +1366,8 @@
         "name": "Paket Signature",
         "description": "Pengalaman eksklusif untuk mitra pilihan dengan hak istimewa dan dukungan penuh waktu.",
         "highlights": "Full menu, chef dedicated, desain custom, marketing premium, priority support"
-      }
+      },
+      "popular": "Terpopuler"
     },
     "investment": {
       "title": "Investasi & Keuntungan",
@@ -1417,7 +1418,9 @@
         "phoneRequired": "Nomor telepon wajib diisi",
         "phoneInvalid": "Format nomor telepon tidak valid",
         "locationRequired": "Lokasi pilihan wajib diisi"
-      }
+      },
+      "sendAnother": "Kirim Pendaftaran Lain",
+      "errorMessage": "Pendaftaran gagal dikirim. Silakan coba lagi atau hubungi kami lewat WhatsApp."
     },
     "visionMission": {
       "visionLabel": "Visi Kami",

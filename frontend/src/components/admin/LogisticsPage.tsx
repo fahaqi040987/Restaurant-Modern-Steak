@@ -42,6 +42,7 @@ import {
   TrendingUp,
   TrendingDown,
   PackageOpen,
+  Pencil,
   Trash2
 } from 'lucide-react'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -66,6 +67,15 @@ interface IngredientItem {
   status: 'ok' | 'low' | 'out'
   last_restocked: string
   total_value: number
+}
+
+/**
+ * The admin endpoints answer either a bare array (legacy shape) or an
+ * `{ data: [...] }` envelope, depending on the handler. Normalise both.
+ */
+function unwrapList<T>(response: T[] | { data?: T[] } | null | undefined): T[] {
+  if (Array.isArray(response)) return response
+  return response?.data ?? []
 }
 
 interface HistoryRecord {
@@ -99,6 +109,19 @@ export default function LogisticsPage() {
     reason: 'manual_adjustment',
     notes: '',
   })
+  const [editForm, setEditForm] = useState({
+    name: '',
+    description: '',
+    code: '',
+    category: 'Lainnya',
+    unit: 'pcs',
+    storage_location: 'Dry Storage',
+    minimum_stock: 10,
+    maximum_stock: 100,
+    unit_cost: 0,
+    supplier: '',
+    lead_time_days: 0,
+  })
   const [createForm, setCreateForm] = useState({
     name: '',
     description: '',
@@ -124,7 +147,7 @@ export default function LogisticsPage() {
     queryKey: ['ingredients'],
     queryFn: async () => {
       const response = await apiClient.get<IngredientItem[]>('/admin/ingredients')
-      return Array.isArray(response) ? response : (response as any).data ?? []
+      return unwrapList<IngredientItem>(response)
     },
   })
 
@@ -133,7 +156,7 @@ export default function LogisticsPage() {
     queryKey: ['lowStockIngredients'],
     queryFn: async () => {
       const response = await apiClient.get<IngredientItem[]>('/admin/ingredients/low-stock')
-      return Array.isArray(response) ? response : (response as any).data ?? []
+      return unwrapList<IngredientItem>(response)
     },
   })
 
@@ -143,7 +166,7 @@ export default function LogisticsPage() {
     queryFn: async () => {
       if (!selectedItem) return []
       const response = await apiClient.get<HistoryRecord[]>(`/admin/ingredients/${selectedItem.id}/history`)
-      return Array.isArray(response) ? response : (response as any).data ?? []
+      return unwrapList<HistoryRecord>(response)
     },
     enabled: !!selectedItem && historyDialogOpen,
   })
@@ -183,6 +206,24 @@ export default function LogisticsPage() {
     },
     onError: () => {
       showErrorToast(t('logistics.createFailed', 'Gagal membuat bahan baku'))
+    },
+  })
+
+  // Update ingredient mutation
+  const updateMutation = useMutation({
+    mutationFn: async (data: { id: string } & typeof editForm) => {
+      const { id, ...payload } = data
+      const response = await apiClient.put<IngredientItem>(`/admin/ingredients/${id}`, payload)
+      return response
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['ingredients'] })
+      queryClient.invalidateQueries({ queryKey: ['lowStockIngredients'] })
+      showSuccessToast(t('logistics.ingredientUpdated', 'Bahan baku berhasil diperbarui'))
+      setEditDialogOpen(false)
+    },
+    onError: () => {
+      showErrorToast(t('logistics.updateFailed', 'Gagal memperbarui bahan baku'))
     },
   })
 
@@ -246,6 +287,33 @@ export default function LogisticsPage() {
   const handleAdjustClick = (item: IngredientItem) => {
     setSelectedItem(item)
     setAdjustDialogOpen(true)
+  }
+
+  const handleEditClick = (item: IngredientItem) => {
+    setSelectedItem(item)
+    setEditForm({
+      name: item.name,
+      description: item.description || '',
+      code: item.code || '',
+      category: item.category || 'Lainnya',
+      unit: item.unit || 'pcs',
+      storage_location: item.storage_location || 'Dry Storage',
+      minimum_stock: Number(item.minimum_stock) || 0,
+      maximum_stock: Number(item.maximum_stock) || 0,
+      unit_cost: Number(item.unit_cost) || 0,
+      supplier: item.supplier || '',
+      lead_time_days: Number(item.lead_time_days) || 0,
+    })
+    setEditDialogOpen(true)
+  }
+
+  const handleUpdateIngredient = () => {
+    if (!selectedItem) return
+    if (!editForm.name.trim()) {
+      showErrorToast(t('logistics.nameRequired', 'Nama bahan baku wajib diisi'))
+      return
+    }
+    updateMutation.mutate({ id: selectedItem.id, ...editForm })
   }
 
   const handleDeleteClick = (item: IngredientItem) => {
@@ -503,6 +571,14 @@ export default function LogisticsPage() {
                     >
                       <Package size={14} className="mr-1" />
                       {t('logistics.adjustStock', 'Adjust')}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleEditClick(item)}
+                      aria-label={t('logistics.editIngredient', 'Ubah bahan baku')}
+                    >
+                      <Pencil size={14} />
                     </Button>
                     <Button
                       variant="ghost"
@@ -833,6 +909,159 @@ export default function LogisticsPage() {
             </Button>
             <Button onClick={handleCreateIngredient} disabled={createMutation.isPending}>
               {createMutation.isPending && <span className="animate-spin mr-2">⏳</span>}
+              {t('common.save', 'Simpan')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Ingredient Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{t('logistics.editIngredient', 'Ubah Bahan Baku')}</DialogTitle>
+            <DialogDescription>
+              {selectedItem?.name} - {t('logistics.currentStock')}:{' '}
+              <strong>{selectedItem?.current_stock}</strong> {selectedItem?.unit}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>{t('logistics.name')} *</Label>
+                <Input
+                  value={editForm.name}
+                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                  placeholder={t('logistics.namePlaceholder', 'Nama bahan baku')}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>{t('logistics.code')}</Label>
+                <Input
+                  value={editForm.code}
+                  onChange={(e) => setEditForm({ ...editForm, code: e.target.value })}
+                  placeholder={t('logistics.codePlaceholder', 'Kode/Barcode')}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>{t('logistics.description')}</Label>
+              <Textarea
+                value={editForm.description}
+                onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                placeholder={t('logistics.descriptionPlaceholder', 'Deskripsi...')}
+                rows={2}
+              />
+            </div>
+
+            <div className="grid grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label>{t('logistics.category')} *</Label>
+                <Select value={editForm.category} onValueChange={(value) => setEditForm({ ...editForm, category: value })}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CATEGORIES.map(cat => (
+                      <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>{t('logistics.unit')} *</Label>
+                <Select value={editForm.unit} onValueChange={(value) => setEditForm({ ...editForm, unit: value })}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {UNITS.map(unit => (
+                      <SelectItem key={unit} value={unit}>{unit}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>{t('logistics.storageLocation')}</Label>
+                <Select value={editForm.storage_location} onValueChange={(value) => setEditForm({ ...editForm, storage_location: value })}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STORAGE_LOCATIONS.map(loc => (
+                      <SelectItem key={loc} value={loc}>{loc}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label>{t('logistics.minimumStock')}</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  value={editForm.minimum_stock}
+                  onChange={(e) => setEditForm({ ...editForm, minimum_stock: parseFloat(e.target.value) || 0 })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>{t('logistics.maximumStock')}</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  value={editForm.maximum_stock}
+                  onChange={(e) => setEditForm({ ...editForm, maximum_stock: parseFloat(e.target.value) || 0 })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>{t('logistics.unitCost')}</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  value={editForm.unit_cost}
+                  onChange={(e) => setEditForm({ ...editForm, unit_cost: parseFloat(e.target.value) || 0 })}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>{t('logistics.leadTimeDays')}</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  value={editForm.lead_time_days}
+                  onChange={(e) => setEditForm({ ...editForm, lead_time_days: parseInt(e.target.value) || 0 })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>{t('logistics.supplier')}</Label>
+                <Input
+                  value={editForm.supplier}
+                  onChange={(e) => setEditForm({ ...editForm, supplier: e.target.value })}
+                  placeholder={t('logistics.supplierPlaceholder', 'Nama supplier')}
+                />
+              </div>
+            </div>
+
+            <p className="text-xs text-muted-foreground">
+              {t(
+                'logistics.editStockHint',
+                'Jumlah stok tidak diubah di sini — gunakan tombol Adjust agar tercatat di history.'
+              )}
+            </p>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
+              {t('common.cancel', 'Batal')}
+            </Button>
+            <Button onClick={handleUpdateIngredient} disabled={updateMutation.isPending}>
+              {updateMutation.isPending && <span className="animate-spin mr-2">⏳</span>}
               {t('common.save', 'Simpan')}
             </Button>
           </DialogFooter>

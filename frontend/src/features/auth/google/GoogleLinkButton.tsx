@@ -6,14 +6,13 @@ import { Loader2, Link as LinkIcon, Unlink } from 'lucide-react';
 interface GoogleLinkButtonProps {
   linked: boolean;
   googleEmail?: string;
-  onLink?: (googleId: string) => void;
+  /** Called after the user confirms unlinking the Google account. */
   onUnlink?: () => void;
 }
 
 export function GoogleLinkButton({
   linked,
   googleEmail,
-  onLink,
   onUnlink,
 }: GoogleLinkButtonProps) {
   const [linking, setLinking] = useState(false);

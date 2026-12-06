@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useMutation } from '@tanstack/react-query'
 import { z } from 'zod'
 import { useTranslation } from 'react-i18next'
-import { CheckCircle } from 'lucide-react'
+import { AlertCircle, CheckCircle, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { apiClient } from '@/api/client'
 import { cn } from '@/lib/utils'
 
 function useFranchiseSchema() {
@@ -20,6 +22,29 @@ function useFranchiseSchema() {
 
 type FranchiseFormData = z.infer<ReturnType<typeof useFranchiseSchema>>
 
+/**
+ * Franchise interest form.
+ *
+ * Applications are stored as a contact submission (subject `franchise`) so the
+ * admin Contact Inbox is a single queue for every inbound lead. The preferred
+ * location is prepended to the message body because the contact table has no
+ * dedicated column for it.
+ */
+function buildSubmissionPayload(data: FranchiseFormData, subject: string) {
+  const lines = [`${subject}: ${data.location}`]
+  const extra = data.message?.trim()
+  if (extra) {
+    lines.push('', extra)
+  }
+  return {
+    name: data.name.trim(),
+    email: data.email.trim(),
+    phone: data.phone.trim(),
+    subject: 'franchise',
+    message: lines.join('\n'),
+  }
+}
+
 export function ApplicationForm() {
   const { t } = useTranslation()
   const schema = useFranchiseSchema()
@@ -28,16 +53,26 @@ export function ApplicationForm() {
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors },
+    reset,
   } = useForm<FranchiseFormData>({
     resolver: zodResolver(schema),
   })
 
-  const onSubmit = async (_data: FranchiseFormData) => {
-    // Phase 1: simulate submission with delay
-    // Phase 2: send to backend API
-    await new Promise((resolve) => setTimeout(resolve, 1500))
-    setIsSubmitted(true)
+  const mutation = useMutation({
+    mutationFn: async (data: FranchiseFormData) => {
+      return apiClient.submitContactForm(
+        buildSubmissionPayload(data, t('franchise.apply.location'))
+      )
+    },
+    onSuccess: () => {
+      setIsSubmitted(true)
+      reset()
+    },
+  })
+
+  const onSubmit = (data: FranchiseFormData) => {
+    mutation.mutate(data)
   }
 
   if (isSubmitted) {
@@ -50,9 +85,17 @@ export function ApplicationForm() {
         >
           {t('franchise.apply.success')}
         </h3>
-        <p className="text-[var(--public-text-secondary)] max-w-md mx-auto">
+        <p className="text-[var(--public-text-secondary)] max-w-md mx-auto mb-6">
           {t('franchise.apply.successMessage')}
         </p>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setIsSubmitted(false)}
+          className="border-[var(--public-border)] text-[var(--public-text-primary)]"
+        >
+          {t('franchise.apply.sendAnother')}
+        </Button>
       </div>
     )
   }
@@ -66,9 +109,25 @@ export function ApplicationForm() {
   )
 
   const labelClasses = 'block text-sm font-medium text-[var(--public-text-secondary)] mb-2'
+  const isPending = mutation.isPending
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
+      {mutation.isError && (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-lg border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-300"
+        >
+          <AlertCircle className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
+          <span>
+            {t('franchise.apply.errorMessage', {
+              defaultValue:
+                'Pendaftaran gagal dikirim. Silakan coba lagi atau hubungi kami lewat WhatsApp.',
+            })}
+          </span>
+        </div>
+      )}
+
       {/* Full Name */}
       <div>
         <label htmlFor="franchise-name" className={labelClasses}>
@@ -77,8 +136,10 @@ export function ApplicationForm() {
         <input
           id="franchise-name"
           type="text"
+          autoComplete="name"
           placeholder={t('franchise.apply.namePlaceholder')}
           className={cn(inputClasses, errors.name && 'border-red-500')}
+          disabled={isPending}
           {...register('name')}
         />
         {errors.name && (
@@ -94,8 +155,11 @@ export function ApplicationForm() {
         <input
           id="franchise-email"
           type="email"
+          autoComplete="email"
+          spellCheck={false}
           placeholder={t('franchise.apply.emailPlaceholder')}
           className={cn(inputClasses, errors.email && 'border-red-500')}
+          disabled={isPending}
           {...register('email')}
         />
         {errors.email && (
@@ -111,8 +175,11 @@ export function ApplicationForm() {
         <input
           id="franchise-phone"
           type="tel"
+          inputMode="tel"
+          autoComplete="tel"
           placeholder={t('franchise.apply.phonePlaceholder')}
           className={cn(inputClasses, errors.phone && 'border-red-500')}
+          disabled={isPending}
           {...register('phone')}
         />
         {errors.phone && (
@@ -130,6 +197,7 @@ export function ApplicationForm() {
           type="text"
           placeholder={t('franchise.apply.locationPlaceholder')}
           className={cn(inputClasses, errors.location && 'border-red-500')}
+          disabled={isPending}
           {...register('location')}
         />
         {errors.location && (
@@ -147,6 +215,7 @@ export function ApplicationForm() {
           rows={4}
           placeholder={t('franchise.apply.messagePlaceholder')}
           className={cn(inputClasses, 'resize-none')}
+          disabled={isPending}
           {...register('message')}
         />
       </div>
@@ -154,7 +223,7 @@ export function ApplicationForm() {
       {/* Submit */}
       <Button
         type="submit"
-        disabled={isSubmitting}
+        disabled={isPending}
         className={cn(
           'w-full py-6 text-lg font-semibold',
           'bg-[var(--public-accent)] hover:bg-[var(--public-accent-dark)]',
@@ -163,7 +232,14 @@ export function ApplicationForm() {
           'disabled:opacity-50 disabled:cursor-not-allowed'
         )}
       >
-        {isSubmitting ? t('franchise.apply.submitting') : t('franchise.apply.submit')}
+        {isPending ? (
+          <>
+            <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" />
+            {t('franchise.apply.submitting')}
+          </>
+        ) : (
+          t('franchise.apply.submit')
+        )}
       </Button>
     </form>
   )

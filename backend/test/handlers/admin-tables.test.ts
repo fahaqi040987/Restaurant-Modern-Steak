@@ -5,6 +5,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { createTable, updateTable } from '../../src/handlers/admin';
 import { pool } from '../../src/db/connection.js';
+import { isDbAvailable } from '../../src/test-utils/db-available.js';
 
 const created: string[] = [];
 
@@ -24,7 +25,10 @@ afterEach(async () => {
   }
 });
 
-describe('createTable (Bug 1 regression: qr_code auto-generated)', () => {
+// Integration suites need the dev Postgres; skip (not fail) when it is down.
+const dbUp = await isDbAvailable();
+
+describe.skipIf(!dbUp)('createTable (Bug 1 regression: qr_code auto-generated)', () => {
   it('generates a readable qr_code following the seed convention', async () => {
     const c = await makeContext({ table_number: 'QA-T01', seating_capacity: 2, location: 'QA' });
     const res = await createTable(c);
@@ -59,7 +63,7 @@ describe('createTable (Bug 1 regression: qr_code auto-generated)', () => {
   });
 });
 
-describe('updateTable (Bug 1 regression: qr_code regeneration)', () => {
+describe.skipIf(!dbUp)('updateTable (Bug 1 regression: qr_code regeneration)', () => {
   it('regenerates qr_code for a table with NULL qr_code', async () => {
     const { rows } = await pool.query(
       `INSERT INTO dining_tables (table_number, qr_code) VALUES ('QA-T03', NULL) RETURNING id`,

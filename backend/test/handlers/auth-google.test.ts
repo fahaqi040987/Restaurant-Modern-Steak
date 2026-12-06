@@ -9,6 +9,7 @@ import { getGoogleOAuthClient, GoogleOAuthClient } from '../../src/lib/google-oa
 import { db } from '../../src/db/connection.js';
 import { users } from '../../src/db/schema.js';
 import { eq } from 'drizzle-orm';
+import { isDbAvailable } from '../../src/test-utils/db-available.js';
 
 // Mock only the OAuth client factory; keep the real googleIdToUuid so the
 // values we seed match exactly what the handler computes from googleUser.id.
@@ -63,7 +64,10 @@ const deleteUsersByEmail = async (emails: string[]) => {
   }
 };
 
-describe('Google SSO Handlers', () => {
+// Integration suites need the dev Postgres; skip (not fail) when it is down.
+const dbUp = await isDbAvailable();
+
+describe.skipIf(!dbUp)('Google SSO Handlers', () => {
   describe('googleAuth', () => {
     it('should store oauth_state and redirect to the Google OAuth URL', async () => {
       mockGoogleUser({});

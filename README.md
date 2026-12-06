@@ -2,7 +2,8 @@
 
 > Restaurant Management System for Indonesian Steakhouse
 
-[![Go](https://img.shields.io/badge/Go-1.21-00ADD8?logo=go&logoColor=white)](https://golang.org)
+[![Node](https://img.shields.io/badge/Node-20-339933?logo=node.js&logoColor=white)](https://nodejs.org)
+[![Hono](https://img.shields.io/badge/Hono-4-E36002?logo=hono&logoColor=white)](https://hono.dev)
 [![React](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=black)](https://reactjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6?logo=typescript&logoColor=white)](https://typescriptlang.org)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-336791?logo=postgresql&logoColor=white)](https://postgresql.org)
@@ -38,11 +39,11 @@ Steak Kenangan is a full-featured restaurant management system built for Indones
 
 | Layer | Technologies |
 |-------|-------------|
-| **Backend** | Go 1.21, Gin 1.9, PostgreSQL 15, JWT |
+| **Backend** | Node 20, TypeScript 5.7, Hono 4, Drizzle ORM, PostgreSQL 15, JWT |
 | **Frontend** | React 18, TanStack Router, TypeScript, Tailwind CSS |
 | **UI Components** | shadcn/ui, Radix UI |
 | **i18n** | i18next, react-i18next |
-| **Testing** | Playwright (E2E), Vitest, Go test |
+| **Testing** | Playwright (E2E), Vitest + Testing Library |
 | **Infrastructure** | Docker, Docker Compose |
 
 ## Quick Start
@@ -82,13 +83,15 @@ make dev
 
 ```
 ├── backend/
-│   ├── internal/
-│   │   ├── api/          # Route definitions
-│   │   ├── handlers/     # Request handlers
-│   │   ├── middleware/   # Auth, CORS
-│   │   ├── models/       # Data structures
-│   │   └── database/     # DB connection
-│   └── main.go
+│   └── src/
+│       ├── routes/       # Route definitions (Hono)
+│       ├── handlers/     # Request handlers
+│       ├── middleware/   # Auth, CORS, rate limiting, CSRF
+│       ├── db/           # Drizzle schema + connection
+│       ├── lib/          # JWT, helpers
+│       ├── services/     # Domain services
+│       ├── test-utils/   # Shared test helpers
+│       └── index.ts      # Server entry point
 ├── frontend/
 │   ├── src/
 │   │   ├── components/   # UI components
@@ -155,7 +158,7 @@ Base URL: `http://localhost:8080/api/v1`
 | GET | `/inventory` | Stock levels |
 | GET | `/health` | System health |
 
-See `backend/internal/api/routes.go` for full API reference.
+See `backend/src/routes/index.ts` for the full API reference.
 
 ## Development Status
 
@@ -165,7 +168,7 @@ See `backend/internal/api/routes.go` for full API reference.
 - [x] Indonesian localization
 - [x] Dark/Light theme
 - [x] Inventory management
-- [x] E2E test suite
+- [x] E2E smoke suite (Playwright)
 - [ ] Mobile apps (planned)
 
 ## Configuration
@@ -181,22 +184,35 @@ DB_PASSWORD: postgres
 DB_NAME: restaurant
 JWT_SECRET: your-secret-key
 
-# Frontend
-VITE_API_URL: http://localhost:8080
+# Frontend (must include the /api/v1 prefix — the client appends paths to it)
+VITE_API_URL: http://localhost:8080/api/v1
 ```
 
 ## Testing
 
 ```bash
-# Run E2E tests
-npx playwright test
+make dev                                   # Postgres + backend + frontend
 
-# Run frontend unit tests
-cd frontend && npm run test
+# Unit tests (no database needed)
+cd frontend && npm run type-check && npm run lint && npm run test:run
+cd backend  && npm run typecheck && npm test
 
-# Run backend tests
-cd backend && go test ./...
+# End-to-end tests (Playwright, run from the repo root)
+npm run test:e2e          # headless
+npm run test:e2e:ui       # interactive
 ```
+
+Notes:
+
+- Backend integration suites (`*.integration.test.ts`) need Postgres on
+  `localhost:5432`. Without it they **skip** with a warning instead of failing;
+  start the dev stack with `make dev` to run them for real.
+- The E2E suite starts the API and the Vite dev server itself (see
+  `playwright.config.ts`), reusing any server already listening. It needs the
+  dev seed users — override with `E2E_ADMIN_USER` / `E2E_ADMIN_PASSWORD` — and it
+  **writes** a contact submission row for the franchise form test.
+- Playwright lives in the root `package.json`; always run it from the repo root
+  so a single copy of `@playwright/test` is loaded.
 
 ## Production Deployment
 
@@ -291,7 +307,7 @@ make db-reset
 
 **Module issues**
 ```bash
-cd backend && go mod tidy
+cd backend && npm install
 cd frontend && npm install
 ```
 

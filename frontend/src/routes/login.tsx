@@ -1,5 +1,5 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Eye, EyeOff, LogIn, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -11,8 +11,6 @@ import { apiClient } from '@/api/client'
 import type { LoginRequest, LoginResponse, APIResponse } from '@/types'
 import '@/styles/public-theme.css'
 import { GoogleLoginButton } from '@/features/auth/google'
-import { PendingApprovalPage } from '@/features/auth/google'
-import { RejectedPage } from '@/features/auth/google'
 
 export const Route = createFileRoute('/login')({
   component: LoginPage,
@@ -25,29 +23,8 @@ function LoginPage() {
   const [rememberMe, setRememberMe] = useState(false)
   const [error, setError] = useState('')
 
-  // Google SSO state
-  const [googleAuthResult, setGoogleAuthResult] = useState<{
-    requiresApproval: boolean
-    user?: any
-    rejectedUntil?: string
-  } | null>(null)
 
-  // Check if already authenticated and redirect
-  useEffect(() => {
-    if (apiClient.isAuthenticated()) {
-      const storedUser = localStorage.getItem('pos_user')
-      if (storedUser) {
-        try {
-          const user = JSON.parse(storedUser)
-          redirectByRole(user.role)
-        } catch {
-          // Invalid stored user, stay on login page
-        }
-      }
-    }
-  }, [])
-
-  const redirectByRole = (role: string) => {
+  const redirectByRole = useCallback((role: string) => {
     switch (role) {
       case 'admin':
       case 'manager':
@@ -66,7 +43,22 @@ function LoginPage() {
       default:
         router.navigate({ to: '/' })
     }
-  }
+  }, [router])
+
+  // Check if already authenticated and redirect
+  useEffect(() => {
+    if (apiClient.isAuthenticated()) {
+      const storedUser = localStorage.getItem('pos_user')
+      if (storedUser) {
+        try {
+          const user = JSON.parse(storedUser)
+          redirectByRole(user.role)
+        } catch {
+          // Invalid stored user, stay on login page
+        }
+      }
+    }
+  }, [redirectByRole])
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginRequest) => {
@@ -153,18 +145,9 @@ function LoginPage() {
         <CardContent>
           {/* Google SSO - Primary Login Method */}
           <div className="mb-6">
+            {/* The OAuth result is handled by /auth/google/callback, so this
+                button only needs to surface start-up errors. */}
             <GoogleLoginButton
-              onSuccess={(user) => {
-                // Handle successful Google login
-                if (user.requiresApproval) {
-                  setGoogleAuthResult({ requiresApproval: true, user: user.user })
-                } else {
-                  // Store token and redirect
-                  apiClient.setAuthToken(user.token)
-                  localStorage.setItem('pos_user', JSON.stringify(user.user))
-                  redirectByRole(user.user.role)
-                }
-              }}
               onError={(error) => {
                 setError(error)
               }}
@@ -284,15 +267,6 @@ function LoginPage() {
           </div>
         </CardContent>
       </Card>
-
-      {/* Conditional rendering for approval/rejected pages */}
-      {googleAuthResult?.requiresApproval && (
-        <PendingApprovalPage user={googleAuthResult.user} />
-      )}
-
-      {googleAuthResult?.rejectedUntil && (
-        <RejectedPage retryAfter={googleAuthResult.rejectedUntil} />
-      )}
     </div>
   )
 }

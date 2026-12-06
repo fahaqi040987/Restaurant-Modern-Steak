@@ -27,7 +27,6 @@ export default defineConfig({
         'src/components/ui/progress.tsx',
         'src/components/ui/switch.tsx',
         'src/components/ui/slider.tsx',
-        'src/components/kitchen/EnhancedOrderCard.tsx',
         'src/components/kitchen/SoundSettings.tsx',
         'src/components/kitchen/KitchenOrderCard.tsx',
         'src/components/LanguageSwitcher.tsx',

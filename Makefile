@@ -1,7 +1,7 @@
 # POS System - Development Makefile
 # Usage: make <command>
 
-.PHONY: help dev prod up down build logs clean backup restore create-admin remove-data db-shell test test-coverage test-e2e lint format build-prod preview-prod deploy-prod sync-prod rollback-prod approve-user
+.PHONY: help dev prod up down build logs clean backup restore create-admin remove-data db-shell test test-coverage test-e2e lint format build-prod preview-prod deploy-prod sync-prod rollback-prod approve-user rag-status rag-index rag-reindex rag-eval rag-query
 
 # Default target
 .DEFAULT_GOAL := help
@@ -452,3 +452,33 @@ rollback-prod:
 	@echo "$(GREEN)✅ Rollback completed!$(NC)"
 	@echo "$(BLUE)📊 Checking service status...$(NC)"
 	@docker compose -f $(COMPOSE_PROD) --env-file .env.production ps
+
+## Code Search (OpenCodeRAG)
+# Local semantic index over this repo. Config: .opencode/opencode-rag.json
+# Requires the opencode-rag CLI and a reachable Ollama with nomic-embed-text.
+
+# Show index health (chunk count, pending files, store dimension)
+rag-status:
+	@opencode-rag status
+
+# Incremental index pass (only changed files)
+rag-index:
+	@echo "$(GREEN)🔎 Indexing changed files...$(NC)"
+	@opencode-rag index -y
+
+# Full rebuild — required after changing indexing.excludeDirs/excludeFiles
+rag-reindex:
+	@echo "$(YELLOW)🧹 Rebuilding the code index from scratch...$(NC)"
+	@rm -rf .opencode/rag_db
+	@opencode-rag index -y
+	@opencode-rag status
+
+# Retrieval quality gate against the golden label set
+rag-eval:
+	@opencode-rag eval:gate --labels eval/retrieval-labels.json
+
+# Ad-hoc semantic query: make rag-query Q="where is the tax rate applied"
+rag-query:
+	@test -n "$(Q)" || (echo "$(RED)❌ Q is required$(NC)"; echo "Usage: make rag-query Q=\"order tax rate\""; exit 1)
+	@opencode-rag query "$(Q)"
+

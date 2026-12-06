@@ -1,0 +1,255 @@
+name: CI
+
+on:
+  push:
+    branches: ['*']
+  pull_request:
+    branches: [main, master]
+
+env:
+  NODE_VERSION: '20'
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Backend type-check
+        working-directory: backend
+        run: npm run typecheck
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: TypeScript type-check
+        working-directory: frontend
+        run: npm run type-check
+
+      - name: ESLint
+        working-directory: frontend
+        run: npm run lint
+
+  test-backend:
+    name: Backend Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres123
+          POSTGRES_DB: pos_system_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      # The backend suites talk to a real Postgres through drizzle
+      # (backend/src/db/schema.ts), so the CI database has to be built exactly
+      # like dev/prod: database/init/*.sql first (legacy baseline + seed rows
+      # the suites rely on, e.g. the `admin` user), then every file in
+      # database/migrations/*.sql in filename order.
+      #
+      # Previously this step only ran init/, which stopped being updated around
+      # 2025. Everything shipped through the migration pipeline afterwards was
+      # missing, so the suites failed with:
+      #   column "google_id" of relation "users" does not exist
+      #   relation "order_notifications" does not exist
+      #   column "order_id" of relation "ingredient_history" does not exist
+      # Every file is now idempotent and applies cleanly to a fresh database, so
+      # a failure here is a real regression — fail on the first error instead of
+      # swallowing it (which is what let these drift for so long).
+      - name: Apply database init + migrations
+        working-directory: database
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres123
+          PGDATABASE: pos_system_test
+        run: |
+          set -euo pipefail
+          for f in init/*.sql $(ls -1 migrations/*.sql | sort); do
+            echo "Running $f..."
+            psql -v ON_ERROR_STOP=1 -q -f "$f"
+          done
+
+      # Fails loudly, and names the missing object, when a migration silently
+      # stopped applying — instead of surfacing as N cryptic handler failures.
+      - name: Verify test schema has the objects the suites need
+        working-directory: database
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres123
+          PGDATABASE: pos_system_test
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE
+            missing text[] := '{}';
+            required_tables text[] := ARRAY[
+              'users', 'orders', 'order_items', 'order_notifications',
+              'order_status_history', 'ingredient_history', 'ingredients',
+              'product_ingredients', 'payment_methods', 'payments',
+              'dining_tables', 'notifications', 'system_settings'
+            ];
+            required_columns text[] := ARRAY[
+              'users.google_id', 'users.approval_status', 'users.rejection_count',
+              'users.last_rejection_at', 'users.google_linked_at',
+              'ingredient_history.order_id', 'dining_tables.status',
+              'ingredients.code', 'payments.payment_method'
+            ];
+            t text;
+            c text;
+            rel text;
+            col text;
+          BEGIN
+            FOREACH t IN ARRAY required_tables LOOP
+              IF to_regclass('public.' || t) IS NULL THEN
+                missing := missing || format('table %s', t);
+              END IF;
+            END LOOP;
+
+            FOREACH c IN ARRAY required_columns LOOP
+              rel := split_part(c, '.', 1);
+              col := split_part(c, '.', 2);
+              IF NOT EXISTS (
+                SELECT 1 FROM information_schema.columns
+                WHERE table_schema = 'public'
+                  AND table_name = rel
+                  AND column_name = col
+              ) THEN
+                missing := missing || format('column %s', c);
+              END IF;
+            END LOOP;
+
+            IF array_length(missing, 1) IS NOT NULL THEN
+              RAISE EXCEPTION
+                'Test database schema incomplete — missing: %. Check database/migrations/*.sql.',
+                array_to_string(missing, ', ');
+            END IF;
+
+            RAISE NOTICE 'Test schema OK: % tables and % columns verified.',
+              array_length(required_tables, 1), array_length(required_columns, 1);
+          END $$;
+          SQL
+
+      - name: Run backend tests
+        working-directory: backend
+        env:
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_USER: postgres
+          DB_PASSWORD: postgres123
+          DB_NAME: pos_system_test
+          DB_SSLMODE: disable
+          JWT_SECRET: test-secret-key-minimum-32-characters
+          NODE_ENV: test
+        run: npm test
+
+  test-frontend:
+    name: Frontend Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Run unit tests
+        working-directory: frontend
+        run: npm run test:coverage
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/
+
+  build:
+    name: Build Verification
+    runs-on: ubuntu-latest
+    needs: [lint, test-backend, test-frontend]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build backend Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          push: false
+          tags: steak-kenangan-backend:ci-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build frontend
+        working-directory: frontend
+        env:
+          VITE_API_URL: https://steakkenangan.com/api/v1
+        run: |
+          npm ci
+          npm run build
+
+      - name: Verify build artifacts
+        run: |
+          echo "Checking frontend build..."
+          test -f frontend/dist/index.html || (echo "Frontend build failed" && exit 1)
+          echo "Build verification passed!"

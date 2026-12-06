@@ -23,6 +23,9 @@ CREATE INDEX IF NOT EXISTS idx_contact_submissions_status
     ON contact_submissions (status);
 
 -- Trigger for updated_at
+-- DROP first: re-running this file (or a database where the trigger already
+-- exists) must not fail.
+DROP TRIGGER IF EXISTS update_contact_submissions_updated_at ON contact_submissions;
 CREATE TRIGGER update_contact_submissions_updated_at
     BEFORE UPDATE ON contact_submissions
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

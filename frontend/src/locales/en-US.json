@@ -1366,7 +1366,8 @@
         "name": "Signature Package",
         "description": "Exclusive experience for selected partners with privileges and full-time support.",
         "highlights": "Full menu, dedicated chef, custom design, premium marketing, priority support"
-      }
+      },
+      "popular": "Popular"
     },
     "investment": {
       "title": "Investment & Returns",
@@ -1417,7 +1418,9 @@
         "phoneRequired": "Phone number is required",
         "phoneInvalid": "Invalid phone number format",
         "locationRequired": "Preferred location is required"
-      }
+      },
+      "sendAnother": "Send Another Application",
+      "errorMessage": "We could not submit your application. Please try again or contact us on WhatsApp."
     },
     "visionMission": {
       "visionLabel": "Our Vision",

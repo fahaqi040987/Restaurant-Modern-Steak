@@ -279,9 +279,9 @@ describe('Menu Component', () => {
     it('formats price in IDR currency', () => {
       render(<TestMenuPage categories={mockCategories} menuItems={mockMenuItems} />)
 
-      // Price format may vary by locale (Rp750.000 or Rp 750.000)
-      expect(screen.getByTestId('item-price-item-1').textContent).toMatch(/Rp\s?750[,.]?000/)
-      expect(screen.getByTestId('item-price-item-4').textContent).toMatch(/Rp\s?85[,.]?000/)
+      // formatCurrency() renders "Rp.<thousands>,." style, e.g. Rp.750.000,-
+      expect(screen.getByTestId('item-price-item-1').textContent).toMatch(/Rp\.?\s?750[.,]?000/)
+      expect(screen.getByTestId('item-price-item-4').textContent).toMatch(/Rp\.?\s?85[.,]?000/)
     })
   })
 

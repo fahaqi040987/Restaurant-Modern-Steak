@@ -6,12 +6,35 @@ import { cn } from '@/lib/utils'
 import { useScrollAnimation } from '@/hooks/useScrollAnimation'
 import { useFranchiseContent, type PackagesData, type FranchisePackage } from '@/hooks/useFranchiseContent'
 
+/**
+ * Highlights are stored as one comma-separated string ("10 menu, pelatihan , ").
+ * Splitting on `', '` left a blank entry whenever a value ends with a trailing
+ * separator, which rendered an empty bullet. Split on the comma, trim, then
+ * drop the blanks.
+ */
+function splitHighlights(value: string): string[] {
+  return value
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0)
+}
+
 export function FranchiseMenuSection() {
   const { t } = useTranslation()
   const { ref: titleRef, isVisible: titleVisible } = useScrollAnimation({ threshold: 0.1, triggerOnce: true })
   const { data, isLoading, locale, getText } = useFranchiseContent()
 
   const pkgData = data?.packages as PackagesData | undefined
+
+  // The API payload is not trustworthy: `packages` can be missing, and it can
+  // arrive as a non-array when the stored JSON was edited into an unexpected
+  // shape. Normalise once, then treat "nothing renderable" as "use the static
+  // fallback" — an empty array is truthy, so `pkgData?.packages ? … : …` used to
+  // render a header with no cards whenever an admin disabled every package.
+  const apiPackages = Array.isArray(pkgData?.packages) ? pkgData.packages : []
+  const activePackages = apiPackages
+    .filter((p) => p?.isActive)
+    .sort((a, b) => a.sortOrder - b.sortOrder)
 
   if (isLoading) {
     return (
@@ -51,13 +74,10 @@ export function FranchiseMenuSection() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
-          {pkgData?.packages
-            ? pkgData.packages
-                .filter((p) => p.isActive)
-                .sort((a, b) => a.sortOrder - b.sortOrder)
-                .map((pkg, index) => (
-                  <DynamicPackageCard key={pkg.slug} pkg={pkg} index={index} locale={locale} getText={getText} />
-                ))
+          {activePackages.length > 0
+            ? activePackages.map((pkg, index) => (
+                <DynamicPackageCard key={pkg.slug} pkg={pkg} index={index} locale={locale} getText={getText} />
+              ))
             : ['starter', 'premium', 'signature'].map((key, index) => (
                 <FallbackPackageCard key={key} packageKey={key} index={index} isFeatured={key === 'premium'} />
               ))
@@ -81,7 +101,7 @@ function DynamicPackageCard({
 }) {
   const { t } = useTranslation()
   const { ref, isVisible } = useScrollAnimation({ threshold: 0.1, triggerOnce: true })
-  const highlights = getText(pkg.highlights, locale).split(', ')
+  const highlights = splitHighlights(getText(pkg.highlights, locale))
 
   return (
     <div
@@ -100,7 +120,7 @@ function DynamicPackageCard({
       {pkg.isFeatured && (
         <div className="absolute top-4 right-4">
           <span className="text-xs px-3 py-1 rounded-full bg-[var(--public-accent)] text-white font-semibold uppercase tracking-wider">
-            Popular
+            {t('franchise.menu.popular')}
           </span>
         </div>
       )}
@@ -137,7 +157,7 @@ function DynamicPackageCard({
                 pkg.isFeatured ? 'text-[var(--public-accent)]' : 'text-[var(--public-text-muted)]'
               )} aria-hidden="true" />
               <span className="text-sm text-[var(--public-text-secondary)]">
-                {highlight.trim()}
+                {highlight}
               </span>
             </li>
           ))}
@@ -163,7 +183,7 @@ function DynamicPackageCard({
 function FallbackPackageCard({ packageKey, index, isFeatured }: { packageKey: string; index: number; isFeatured: boolean }) {
   const { t } = useTranslation()
   const { ref, isVisible } = useScrollAnimation({ threshold: 0.1, triggerOnce: true })
-  const highlights = t(`franchise.menu.${packageKey}.highlights`).split(', ')
+  const highlights = splitHighlights(t(`franchise.menu.${packageKey}.highlights`))
 
   return (
     <div
@@ -182,7 +202,7 @@ function FallbackPackageCard({ packageKey, index, isFeatured }: { packageKey: st
       {isFeatured && (
         <div className="absolute top-4 right-4">
           <span className="text-xs px-3 py-1 rounded-full bg-[var(--public-accent)] text-white font-semibold uppercase tracking-wider">
-            Popular
+            {t('franchise.menu.popular')}
           </span>
         </div>
       )}
@@ -218,7 +238,7 @@ function FallbackPackageCard({ packageKey, index, isFeatured }: { packageKey: st
                 isFeatured ? 'text-[var(--public-accent)]' : 'text-[var(--public-text-muted)]'
               )} aria-hidden="true" />
               <span className="text-sm text-[var(--public-text-secondary)]">
-                {highlight.trim()}
+                {highlight}
               </span>
             </li>
           ))}
