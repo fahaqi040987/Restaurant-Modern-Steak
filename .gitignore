@@ -98,7 +98,6 @@ coverage/
 *.coverage.*
 coverage.out
 
-*.github
 *.specify
 *.opencode/
 

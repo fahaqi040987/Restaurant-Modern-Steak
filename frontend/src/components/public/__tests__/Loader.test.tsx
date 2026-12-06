@@ -19,14 +19,14 @@ describe('Loader Component', () => {
     it('renders when show is true', () => {
       render(<Loader show={true} />)
 
-      const loader = screen.getByRole('alert')
+      const loader = screen.getByRole('status')
       expect(loader).toBeInTheDocument()
     })
 
     it('does not render when show is false', () => {
       render(<Loader show={false} />)
 
-      const loader = screen.queryByRole('alert')
+      const loader = screen.queryByRole('status')
       expect(loader).not.toBeInTheDocument()
     })
 
@@ -45,17 +45,15 @@ describe('Loader Component', () => {
     it('renders loading dots', () => {
       render(<Loader show={true} />)
 
-      const dots = screen.getAllByRole('alert')[0].querySelectorAll('.loader-dot')
+      const dots = screen.getByRole('status').querySelectorAll('.loader-dot')
       expect(dots).toHaveLength(3)
     })
 
-    it('renders animated utensils (fork and knife)', () => {
+    it('renders the animated pan (utensil animation)', () => {
       render(<Loader show={true} />)
 
-      // Check for SVG elements with utensils animation class
-      const loader = screen.getByRole('alert')
-      const utensils = loader.querySelectorAll('.loader-utensils-animation')
-      expect(utensils).toHaveLength(2)
+      const loader = screen.getByRole('status')
+      expect(loader.querySelectorAll('.loader-pan')).toHaveLength(1)
     })
   })
 
@@ -63,21 +61,21 @@ describe('Loader Component', () => {
     it('has correct aria-busy attribute', () => {
       render(<Loader show={true} />)
 
-      const loader = screen.getByRole('alert')
+      const loader = screen.getByRole('status')
       expect(loader).toHaveAttribute('aria-busy', 'true')
     })
 
     it('has correct aria-label', () => {
       render(<Loader show={true} />)
 
-      const loader = screen.getByRole('alert')
+      const loader = screen.getByRole('status')
       expect(loader).toHaveAttribute('aria-label', 'Loading page content')
     })
 
     it('marks decorative elements as aria-hidden', () => {
       render(<Loader show={true} />)
 
-      const loader = screen.getByRole('alert')
+      const loader = screen.getByRole('status')
       const svgs = loader.querySelectorAll('svg')
       svgs.forEach((svg) => {
         expect(svg).toHaveAttribute('aria-hidden', 'true')
@@ -142,7 +140,7 @@ describe('Loader Component', () => {
       render(<Loader show={true} duration={2500} />)
 
       // Initially not fading
-      let loader = screen.getByRole('alert')
+      let loader = screen.getByRole('status')
       expect(loader).toHaveClass('opacity-100')
       expect(loader).not.toHaveClass('opacity-0')
 
@@ -151,7 +149,7 @@ describe('Loader Component', () => {
         vi.advanceTimersByTime(2000)
       })
 
-      loader = screen.getByRole('alert')
+      loader = screen.getByRole('status')
       expect(loader).toHaveClass('opacity-0')
     })
 
@@ -162,7 +160,7 @@ describe('Loader Component', () => {
         vi.advanceTimersByTime(2500)
       })
 
-      const loader = screen.queryByRole('alert')
+      const loader = screen.queryByRole('status')
       expect(loader).not.toBeInTheDocument()
     })
   })
@@ -171,21 +169,21 @@ describe('Loader Component', () => {
     it('shows loader when show changes from false to true', () => {
       const { rerender } = render(<Loader show={false} />)
 
-      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
 
       rerender(<Loader show={true} />)
 
-      expect(screen.getByRole('alert')).toBeInTheDocument()
+      expect(screen.getByRole('status')).toBeInTheDocument()
     })
 
     it('hides loader immediately when show changes to false', () => {
       const { rerender } = render(<Loader show={true} />)
 
-      expect(screen.getByRole('alert')).toBeInTheDocument()
+      expect(screen.getByRole('status')).toBeInTheDocument()
 
       rerender(<Loader show={false} />)
 
-      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
     })
 
     it('resets fade state when show changes to true again', () => {
@@ -197,14 +195,14 @@ describe('Loader Component', () => {
       })
 
       // Should be fading
-      expect(screen.getByRole('alert')).toHaveClass('opacity-0')
+      expect(screen.getByRole('status')).toHaveClass('opacity-0')
 
       // Hide and show again
       rerender(<Loader show={false} />)
       rerender(<Loader show={true} />)
 
       // Should not be fading (reset)
-      expect(screen.getByRole('alert')).toHaveClass('opacity-100')
+      expect(screen.getByRole('status')).toHaveClass('opacity-100')
     })
 
     it('clears timers when unmounted', () => {
@@ -254,14 +252,14 @@ describe('Loader Component', () => {
     it('applies custom className', () => {
       render(<Loader show={true} className="custom-loader-class" />)
 
-      const loader = screen.getByRole('alert')
+      const loader = screen.getByRole('status')
       expect(loader).toHaveClass('custom-loader-class')
     })
 
     it('preserves base classes when custom className is added', () => {
       render(<Loader show={true} className="custom-class" />)
 
-      const loader = screen.getByRole('alert')
+      const loader = screen.getByRole('status')
       expect(loader).toHaveClass('fixed')
       expect(loader).toHaveClass('inset-0')
       expect(loader).toHaveClass('z-[9999]')
@@ -273,7 +271,7 @@ describe('Loader Component', () => {
     it('has full-screen fixed positioning', () => {
       render(<Loader show={true} />)
 
-      const loader = screen.getByRole('alert')
+      const loader = screen.getByRole('status')
       expect(loader).toHaveClass('fixed')
       expect(loader).toHaveClass('inset-0')
     })
@@ -281,14 +279,14 @@ describe('Loader Component', () => {
     it('has highest z-index', () => {
       render(<Loader show={true} />)
 
-      const loader = screen.getByRole('alert')
+      const loader = screen.getByRole('status')
       expect(loader).toHaveClass('z-[9999]')
     })
 
     it('centers content with flexbox', () => {
       render(<Loader show={true} />)
 
-      const loader = screen.getByRole('alert')
+      const loader = screen.getByRole('status')
       expect(loader).toHaveClass('flex')
       expect(loader).toHaveClass('flex-col')
       expect(loader).toHaveClass('items-center')
@@ -298,38 +296,44 @@ describe('Loader Component', () => {
     it('has transition classes for fade effect', () => {
       render(<Loader show={true} />)
 
-      const loader = screen.getByRole('alert')
+      const loader = screen.getByRole('status')
       expect(loader).toHaveClass('transition-opacity')
       expect(loader).toHaveClass('duration-500')
     })
   })
 
   describe('Animation Classes', () => {
-    it('applies utensils animation class to SVGs', () => {
+    it('renders the pan cooking animation element', () => {
       render(<Loader show={true} />)
 
-      const loader = screen.getByRole('alert')
-      const utensils = loader.querySelectorAll('.loader-utensils-animation')
-      expect(utensils.length).toBe(2)
+      const loader = screen.getByRole('status')
+      const pans = loader.querySelectorAll('.loader-pan')
+      expect(pans.length).toBe(1)
     })
 
-    it('applies staggered animation delay to knife', () => {
+    it('hides the pan animation in video mode', () => {
+      render(<Loader show={true} useVideo={true} />)
+
+      const loader = screen.getByRole('status')
+      expect(loader.querySelectorAll('.loader-pan')).toHaveLength(0)
+    })
+
+    it('applies staggered animation delay to the loading dots', () => {
       render(<Loader show={true} />)
 
-      const loader = screen.getByRole('alert')
-      const utensils = loader.querySelectorAll('.loader-utensils-animation')
+      const loader = screen.getByRole('status')
+      const dots = loader.querySelectorAll('.loader-dot')
 
-      // First utensil (fork) should have 0s delay
-      expect(utensils[0]).toHaveStyle({ animationDelay: '0s' })
-
-      // Second utensil (knife) should have 0.2s delay
-      expect(utensils[1]).toHaveStyle({ animationDelay: '0.2s' })
+      // The first dot keeps the CSS default delay (no inline override)
+      expect(dots[0]).not.toHaveAttribute('style')
+      expect(dots[1]).toHaveStyle({ animationDelay: '0.2s' })
+      expect(dots[2]).toHaveStyle({ animationDelay: '0.4s' })
     })
 
     it('applies loader-dot class to loading dots', () => {
       render(<Loader show={true} />)
 
-      const loader = screen.getByRole('alert')
+      const loader = screen.getByRole('status')
       const dots = loader.querySelectorAll('.loader-dot')
       expect(dots.length).toBe(3)
     })

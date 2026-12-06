@@ -4,6 +4,7 @@ import { Hono } from 'hono';
 import { setupRoutes } from '../../routes/index.js';
 import { generateToken } from '../../lib/jwt.js';
 import { pool } from '../../db/connection.js';
+import { isDbAvailable } from '../../test-utils/db-available.js';
 
 // Cross-page sync contract: an order that the server station counts as
 // "In Kitchen" (GET /orders?status=pending,confirmed,preparing,ready) must be
@@ -12,7 +13,10 @@ import { pool } from '../../db/connection.js';
 
 const SHARED_STATUSES = ['pending', 'confirmed', 'preparing', 'ready'];
 
-describe('Server badge <-> kitchen board sync (integration)', () => {
+// Integration suites need the dev Postgres; skip (not fail) when it is down.
+const dbUp = await isDbAvailable();
+
+describe.skipIf(!dbUp)('Server badge <-> kitchen board sync (integration)', () => {
   let app: Hono;
   let authToken: string;
   let tableId: string;

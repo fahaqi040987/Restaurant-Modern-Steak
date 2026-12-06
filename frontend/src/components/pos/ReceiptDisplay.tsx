@@ -73,7 +73,8 @@ export function ReceiptDisplay({
   }
 
   const handlePrint = () => {
-    // TODO: Implement actual receipt printing
+    // Browser print dialog against the receipt markup. Thermal-printer output
+    // (ESC/POS) is handled separately by services/receiptPrinter.ts.
     const printContent = document.getElementById('receipt-content')
     if (printContent) {
       const printWindow = window.open('', '', 'width=400,height=600')

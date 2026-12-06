@@ -2,7 +2,8 @@
 
 > Restaurant Management System for Indonesian Steakhouse
 
-[![Go](https://img.shields.io/badge/Go-1.21-00ADD8?logo=go&logoColor=white)](https://golang.org)
+[![Node](https://img.shields.io/badge/Node-20-339933?logo=node.js&logoColor=white)](https://nodejs.org)
+[![Hono](https://img.shields.io/badge/Hono-4-E36002?logo=hono&logoColor=white)](https://hono.dev)
 [![React](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=black)](https://reactjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6?logo=typescript&logoColor=white)](https://typescriptlang.org)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-336791?logo=postgresql&logoColor=white)](https://postgresql.org)
@@ -38,11 +39,11 @@ Steak Kenangan is a full-featured restaurant management system built for Indones
 
 | Layer | Technologies |
 |-------|-------------|
-| **Backend** | Go 1.21, Gin 1.9, PostgreSQL 15, JWT |
+| **Backend** | Node 20, TypeScript 5.7, Hono 4, Drizzle ORM, PostgreSQL 15, JWT |
 | **Frontend** | React 18, TanStack Router, TypeScript, Tailwind CSS |
 | **UI Components** | shadcn/ui, Radix UI |
 | **i18n** | i18next, react-i18next |
-| **Testing** | Playwright (E2E), Vitest, Go test |
+| **Testing** | Playwright (E2E), Vitest + Testing Library |
 | **Infrastructure** | Docker, Docker Compose |
 
 ## Quick Start
@@ -82,13 +83,15 @@ make dev
 
 ```
 ├── backend/
-│   ├── internal/
-│   │   ├── api/          # Route definitions
-│   │   ├── handlers/     # Request handlers
-│   │   ├── middleware/   # Auth, CORS
-│   │   ├── models/       # Data structures
-│   │   └── database/     # DB connection
-│   └── main.go
+│   └── src/
+│       ├── routes/       # Route definitions (Hono)
+│       ├── handlers/     # Request handlers
+│       ├── middleware/   # Auth, CORS, rate limiting, CSRF
+│       ├── db/           # Drizzle schema + connection
+│       ├── lib/          # JWT, helpers
+│       ├── services/     # Domain services
+│       ├── test-utils/   # Shared test helpers
+│       └── index.ts      # Server entry point
 ├── frontend/
 │   ├── src/
 │   │   ├── components/   # UI components
@@ -155,7 +158,7 @@ Base URL: `http://localhost:8080/api/v1`
 | GET | `/inventory` | Stock levels |
 | GET | `/health` | System health |
 
-See `backend/internal/api/routes.go` for full API reference.
+See `backend/src/routes/index.ts` for the full API reference.
 
 ## Development Status
 
@@ -194,8 +197,8 @@ npx playwright test
 # Run frontend unit tests
 cd frontend && npm run test
 
-# Run backend tests
-cd backend && go test ./...
+# Run backend tests (DB-backed integration suites skip when Postgres is down)
+cd backend && npm test
 ```
 
 ## Production Deployment
@@ -291,7 +294,7 @@ make db-reset
 
 **Module issues**
 ```bash
-cd backend && go mod tidy
+cd backend && npm install
 cd frontend && npm install
 ```
 

@@ -4,6 +4,7 @@ import { Hono } from 'hono';
 import { setupRoutes } from '../../routes/index.js';
 import { generateToken } from '../../lib/jwt.js';
 import { pool } from '../../db/connection.js';
+import { isDbAvailable } from '../../test-utils/db-available.js';
 
 // Regression tests for the counter payment list:
 // the frontend requests orders with Axios array serialization
@@ -11,7 +12,10 @@ import { pool } from '../../db/connection.js';
 // filter in every accepted shape and NEVER return completed/cancelled
 // orders as "ready for payment".
 
-describe('GET /orders status filter shapes (integration)', () => {
+// Integration suites need the dev Postgres; skip (not fail) when it is down.
+const dbUp = await isDbAvailable();
+
+describe.skipIf(!dbUp)('GET /orders status filter shapes (integration)', () => {
   let app: Hono;
   let authToken: string;
   const createdOrderIds: string[] = [];

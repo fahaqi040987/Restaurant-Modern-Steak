@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { Hono } from 'hono';
 import { setupRoutes } from '../../routes/index.js';
 import { pool } from '../../db/connection.js';
+import { isDbAvailable } from '../../test-utils/db-available.js';
 
 // Regression tests for QR ("Tunai") payments failing with:
 //   "Payment amount must match remaining balance"
@@ -12,7 +13,10 @@ import { pool } from '../../db/connection.js';
 // the unrounded computed total (33299.8224). Sub-cent float noise must not
 // reject a legitimate payment; genuinely wrong amounts still must.
 
-describe('Customer payment amount tolerance (integration)', () => {
+// Integration suites need the dev Postgres; skip (not fail) when it is down.
+const dbUp = await isDbAvailable();
+
+describe.skipIf(!dbUp)('Customer payment amount tolerance (integration)', () => {
   let app: Hono;
   let tableId: string;
   let orderId: string;

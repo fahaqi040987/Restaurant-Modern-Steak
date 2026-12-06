@@ -1,5 +1,8 @@
 // File: frontend/src/api/users.ts
-import { api } from './client';
+// Thin wrappers around the user-management endpoints.
+// `apiClient` is the only exported HTTP client from ./client — there is no
+// bare `api` export, so always go through the shared singleton.
+import { apiClient } from './client';
 
 export interface ApproveUserParams {
   userId: string;
@@ -7,16 +10,13 @@ export interface ApproveUserParams {
 }
 
 export const approveUser = async (userId: string, role: string) => {
-  const response = await api.post(`/users/${userId}/approve`, { role });
-  return response.data;
+  return apiClient.approveUser(userId, role);
 };
 
 export const rejectUser = async (userId: string) => {
-  const response = await api.post(`/users/${userId}/reject`);
-  return response.data;
+  return apiClient.rejectUser(userId);
 };
 
 export const unlinkGoogleAccount = async () => {
-  const response = await api.delete('/auth/unlink-google');
-  return response.data;
+  return apiClient.delete('/auth/unlink-google');
 };

@@ -4,6 +4,7 @@ import { Hono } from 'hono';
 import { setupRoutes } from '../../routes/index.js';
 import { generateToken } from '../../lib/jwt.js';
 import { pool } from '../../db/connection.js';
+import { isDbAvailable } from '../../test-utils/db-available.js';
 
 // Regression tests for ambiguous table status reporting.
 //
@@ -16,7 +17,10 @@ import { pool } from '../../db/connection.js';
 
 const TABLE_NUMBER = `REG-${randomUUID().slice(0, 8)}`;
 
-describe('Table status reporting and release (integration)', () => {
+// Integration suites need the dev Postgres; skip (not fail) when it is down.
+const dbUp = await isDbAvailable();
+
+describe.skipIf(!dbUp)('Table status reporting and release (integration)', () => {
   let app: Hono;
   let authToken: string;
   let tableId: string;

@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { deleteProduct } from '../../src/handlers/products';
 import { getPublicMenu } from '../../src/handlers/public';
 import { pool } from '../../src/db/connection.js';
+import { isDbAvailable } from '../../src/test-utils/db-available.js';
 
 const created: string[] = [];
 
@@ -38,7 +39,10 @@ afterEach(async () => {
   }
 });
 
-describe('getPublicMenu (regression: soft-deleted products must be hidden)', () => {
+// Integration suites need the dev Postgres; skip (not fail) when it is down.
+const dbUp = await isDbAvailable();
+
+describe.skipIf(!dbUp)('getPublicMenu (regression: soft-deleted products must be hidden)', () => {
   it('hides a product after it is soft-deleted via the admin API', async () => {
     const name = `QA Waffle ${randomUUID().slice(0, 8)}`;
     const id = await insertProduct(name);

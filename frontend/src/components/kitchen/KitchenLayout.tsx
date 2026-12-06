@@ -5,6 +5,7 @@ import { KitchenHeader } from './KitchenHeader'
 import { KitchenOrderCard } from './KitchenOrderCard'
 import { OrderFilters } from './OrderFilters'
 import apiClient from '@/api/client'
+import { showErrorToast } from '@/lib/toast-helpers'
 import type { User, Order } from '@/types'
 
 interface KitchenLayoutProps {
@@ -51,7 +52,10 @@ export function KitchenLayout({ user }: KitchenLayoutProps) {
       refetch() // Refresh the orders list
     } catch (error) {
       console.error('Failed to update order status:', error)
-      // TODO: Add proper error handling/toast notification
+      showErrorToast(
+        t('kitchen.statusUpdateFailed', 'Gagal memperbarui status pesanan'),
+        error instanceof Error ? error.message : undefined
+      )
     }
   }
 
@@ -62,7 +66,10 @@ export function KitchenLayout({ user }: KitchenLayoutProps) {
       refetch() // Refresh the orders list
     } catch (error) {
       console.error('Failed to update order item status:', error)
-      // TODO: Add proper error handling/toast notification
+      showErrorToast(
+        t('kitchen.itemStatusUpdateFailed', 'Gagal memperbarui status item'),
+        error instanceof Error ? error.message : undefined
+      )
     }
   }
 

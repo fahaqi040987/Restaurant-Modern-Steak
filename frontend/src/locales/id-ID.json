@@ -1417,7 +1417,9 @@
         "phoneRequired": "Nomor telepon wajib diisi",
         "phoneInvalid": "Format nomor telepon tidak valid",
         "locationRequired": "Lokasi pilihan wajib diisi"
-      }
+      },
+      "sendAnother": "Kirim Pendaftaran Lain",
+      "errorMessage": "Pendaftaran gagal dikirim. Silakan coba lagi atau hubungi kami lewat WhatsApp."
     },
     "visionMission": {
       "visionLabel": "Visi Kami",

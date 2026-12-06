@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { pool } from '../../db/connection.js';
 import { internalAutoDeduct } from '../logistics.js';
+import { isDbAvailable } from '../../test-utils/db-available.js';
 
 // Regression test for order creation failing with:
 //   new row for relation "ingredient_history" violates check constraint
@@ -11,7 +12,10 @@ import { internalAutoDeduct } from '../logistics.js';
 // ingredient_history_operation_check constraint is enforced. All fixture rows
 // live inside a transaction that is rolled back, so nothing persists.
 
-describe('internalAutoDeduct (integration)', () => {
+// Integration suites need the dev Postgres; skip (not fail) when it is down.
+const dbUp = await isDbAvailable();
+
+describe.skipIf(!dbUp)('internalAutoDeduct (integration)', () => {
   it('records ingredient history without violating ingredient_history_operation_check', async () => {
     const client = await pool.connect();
     const ingredientId = randomUUID();

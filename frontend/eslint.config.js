@@ -50,4 +50,17 @@ export default [
       "no-undef": "off", // TypeScript handles this
     },
   },
+  {
+    // Test files legitimately cast globals (window.location, import.meta.env)
+    // to `any` to install mocks, so the strict `any` ban is relaxed there.
+    files: [
+      "test/**/*.{ts,tsx}",
+      "**/__tests__/**/*.{ts,tsx}",
+      "**/*.test.{ts,tsx}",
+    ],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "off",
+      "@typescript-eslint/no-unused-vars": "warn",
+    },
+  },
 ];

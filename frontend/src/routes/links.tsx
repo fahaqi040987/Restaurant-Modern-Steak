@@ -67,7 +67,7 @@ function BioLinkPage() {
       : 'Steak Kenangan | Links'
   }, [profile?.account_name])
 
-  const handleClick = (e: React.MouseEvent, link: { id: string }) => {
+  const handleClick = (link: { id: string }) => {
     trackClick(link.id)
   }
 
@@ -129,7 +129,7 @@ function BioLinkPage() {
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={(e) => handleClick(e, link)}
+              onClick={() => handleClick(link)}
               onTouchStart={() => trackClick(link.id)}
               className="w-full flex items-center justify-between gap-3 px-5 py-4
                 rounded-xl font-medium text-white transition-all duration-200

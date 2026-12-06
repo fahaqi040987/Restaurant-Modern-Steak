@@ -1,0 +1,272 @@
+{
+  "version": 1,
+  "labels": [
+    {
+      "id": "orders-create",
+      "category": "orders",
+      "query": "where do we validate products and compute the order subtotal inside a transaction",
+      "files": ["backend/src/handlers/orders.ts"],
+      "symbol": "createOrder"
+    },
+    {
+      "id": "orders-tax",
+      "category": "orders",
+      "query": "how is the tax rate read from system settings when creating an order",
+      "files": ["backend/src/handlers/orders.ts"]
+    },
+    {
+      "id": "payments-counter",
+      "category": "payments",
+      "query": "counter payment processing with fraud detection and rate limiting",
+      "files": ["backend/src/handlers/payments.ts"],
+      "symbol": "processPayment"
+    },
+    {
+      "id": "payments-qr",
+      "category": "payments",
+      "query": "customer pays from QR page without login, amount must match remaining balance",
+      "files": ["backend/src/handlers/payments.ts"],
+      "symbol": "createCustomerPayment"
+    },
+    {
+      "id": "payments-rounding",
+      "category": "payments",
+      "query": "rounding to cents so a floating point total from the client is accepted",
+      "files": ["backend/src/handlers/payments.ts"]
+    },
+    {
+      "id": "payments-modal",
+      "category": "payments",
+      "query": "confirmation modal that submits the payment and invalidates the orders query",
+      "files": ["frontend/src/components/pos/PaymentConfirmationModal.tsx"]
+    },
+    {
+      "id": "auth-jwt",
+      "category": "auth",
+      "query": "sign and verify JWT access tokens",
+      "files": ["backend/src/lib/jwt.ts"]
+    },
+    {
+      "id": "auth-google-approval",
+      "category": "auth",
+      "query": "google sign in user waits for admin approval before gaining access",
+      "files": ["backend/src/handlers/auth-google.ts", "frontend/src/features/auth/google/PendingApprovalPage.tsx"]
+    },
+    {
+      "id": "auth-ratelimit",
+      "category": "auth",
+      "query": "rate limit repeated login attempts per IP",
+      "files": ["backend/src/middleware/ratelimit.ts"]
+    },
+    {
+      "id": "auth-roles",
+      "category": "auth",
+      "query": "role based access control middleware for admin only routes",
+      "files": ["backend/src/middleware/roles.ts"]
+    },
+    {
+      "id": "tables-status",
+      "category": "tables",
+      "query": "combine the manual table status with the order driven occupied flag so every screen reports the same state",
+      "files": ["backend/src/lib/table-status.ts"]
+    },
+    {
+      "id": "kitchen-card",
+      "category": "kitchen",
+      "query": "kitchen display card that advances an order item to the next preparation status",
+      "files": ["frontend/src/components/kitchen/KitchenOrderCard.tsx"]
+    },
+    {
+      "id": "kitchen-sound",
+      "category": "kitchen",
+      "query": "play a notification sound when a new kitchen order arrives, with volume settings",
+      "files": ["frontend/src/services/soundService.ts", "frontend/src/components/kitchen/SoundSettings.tsx"]
+    },
+    {
+      "id": "printer-receipt",
+      "category": "printing",
+      "query": "print a customer receipt to the thermal printer with IDR formatting",
+      "files": ["frontend/src/services/receiptPrinter.ts"]
+    },
+    {
+      "id": "inventory-stock",
+      "category": "inventory",
+      "query": "adjust ingredient stock and record the stock history",
+      "files": ["backend/src/services/ingredient.ts", "backend/src/handlers/inventory.ts"]
+    },
+    {
+      "id": "reports-dashboard",
+      "category": "reporting",
+      "query": "sales summary dashboard with today revenue and order counts",
+      "files": ["backend/src/handlers/dashboard.ts", "frontend/src/components/admin/AdminDashboard.tsx"]
+    },
+    {
+      "id": "settings-tax",
+      "category": "settings",
+      "query": "admin settings page to change tax rate and service charge",
+      "files": ["frontend/src/components/admin/AdminSettings.tsx"]
+    },
+    {
+      "id": "db-schema",
+      "category": "schema",
+      "query": "drizzle table definitions for orders, order items and payments",
+      "files": ["backend/src/db/schema.ts"]
+    },
+    {
+      "id": "db-migrations-seed",
+      "category": "schema",
+      "query": "seed the indonesian menu with rendang and sate products",
+      "files": ["database/init/03_indonesian_menu.sql"]
+    },
+    {
+      "id": "i18n-locale",
+      "category": "i18n",
+      "query": "indonesian translation strings for the admin dashboard",
+      "files": ["frontend/src/locales/id-ID.json"]
+    },
+    {
+      "id": "api-client",
+      "category": "frontend-api",
+      "query": "typed fetch wrapper that attaches the auth token and unwraps API responses",
+      "files": ["frontend/src/api/client.ts"]
+    },
+    {
+      "id": "franchise-content",
+      "category": "public",
+      "query": "franchise landing page content blocks managed from the admin panel",
+      "files": ["backend/src/handlers/franchise-content.ts"]
+    },
+    {
+      "id": "shortcuts-hook",
+      "category": "frontend-hooks",
+      "query": "keyboard shortcuts hook that ignores events typed into inputs",
+      "files": ["frontend/src/hooks/useKeyboardShortcuts.ts"]
+    },
+    {
+      "id": "badge-counts",
+      "category": "frontend-hooks",
+      "query": "hook that polls unread notification, new contact and pending reservation counts every thirty seconds",
+      "files": ["frontend/src/hooks/useBadgeCounts.ts"]
+    },
+    {
+      "id": "reservations-availability",
+      "category": "reservations",
+      "query": "check which time slots are still available for a reservation on a given date",
+      "files": ["backend/src/handlers/reservations.ts"]
+    },
+    {
+      "id": "kitchen-queue",
+      "category": "kitchen",
+      "query": "kitchen fetches the queue of confirmed and preparing orders to display on the screen",
+      "files": ["backend/src/handlers/kitchen.ts"]
+    },
+    {
+      "id": "logistics-receiving",
+      "category": "inventory",
+      "query": "record received stock from a supplier delivery into inventory",
+      "files": ["backend/src/handlers/logistics.ts"]
+    },
+    {
+      "id": "notifications-unread",
+      "category": "notifications",
+      "query": "count unread notifications for the logged in user",
+      "files": ["backend/src/handlers/notifications.ts"]
+    },
+    {
+      "id": "surveys-submit",
+      "category": "public",
+      "query": "customer submits a satisfaction survey with a star rating after paying",
+      "files": ["backend/src/handlers/surveys.ts"]
+    },
+    {
+      "id": "products-soft-delete",
+      "category": "menu",
+      "query": "soft delete a product so it disappears from the public menu but history is kept",
+      "files": ["backend/src/handlers/products.ts"]
+    },
+    {
+      "id": "payment-methods-config",
+      "category": "payments",
+      "query": "admin toggles which payment methods are enabled for the counter",
+      "files": ["backend/src/handlers/payment-methods.ts"]
+    },
+    {
+      "id": "settings-handler",
+      "category": "settings",
+      "query": "read and update a system setting value by its key",
+      "files": ["backend/src/handlers/settings.ts"]
+    },
+    {
+      "id": "tables-qr",
+      "category": "tables",
+      "query": "generate a QR code that customers scan to open the ordering page for their table",
+      "files": ["backend/src/handlers/tables.ts"]
+    },
+    {
+      "id": "upload-image",
+      "category": "media",
+      "query": "upload a product image file and save it to the uploads directory",
+      "files": ["backend/src/handlers/upload.ts"]
+    },
+    {
+      "id": "users-management",
+      "category": "staff",
+      "query": "list staff accounts and change a user role or approval status",
+      "files": ["backend/src/handlers/users.ts"]
+    },
+    {
+      "id": "bio-links",
+      "category": "public",
+      "query": "manage the bio link list shown on the instagram style landing page",
+      "files": ["backend/src/handlers/bio-links.ts"]
+    },
+    {
+      "id": "contact-submit",
+      "category": "public",
+      "query": "public contact form submission saved so the admin can read and mark it as read",
+      "files": ["backend/src/handlers/contact.ts"]
+    },
+    {
+      "id": "health-check",
+      "category": "ops",
+      "query": "health endpoint that reports database connectivity and uptime",
+      "files": ["backend/src/handlers/health.ts"]
+    },
+    {
+      "id": "public-menu-endpoint",
+      "category": "public",
+      "query": "public menu endpoint returning available products grouped by category",
+      "files": ["backend/src/handlers/public.ts"]
+    },
+    {
+      "id": "error-handler",
+      "category": "middleware",
+      "query": "central error handler that turns thrown errors into a consistent json response",
+      "files": ["backend/src/middleware/error-handler.ts"]
+    },
+    {
+      "id": "pagination-helper",
+      "category": "backend-lib",
+      "query": "pagination helper that derives limit and offset from page and page size query params",
+      "files": ["backend/src/lib/pagination.ts"]
+    },
+    {
+      "id": "backup-script",
+      "category": "ops",
+      "query": "backup the postgres database into a compressed archive",
+      "files": ["scripts/backup.sh"]
+    },
+    {
+      "id": "reservation-form",
+      "category": "public-ui",
+      "query": "public reservation form asking for date, time and number of guests",
+      "files": ["frontend/src/components/public/ReservationForm.tsx"]
+    },
+    {
+      "id": "cloudflare-tunnel",
+      "category": "ops",
+      "query": "cloudflare tunnel ingress rules mapping hostnames to local services",
+      "files": ["cloudflare/tunnel-config.yml"]
+    }
+  ]
+}

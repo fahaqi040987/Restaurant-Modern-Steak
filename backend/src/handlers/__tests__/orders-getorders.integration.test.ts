@@ -4,6 +4,7 @@ import { Hono } from 'hono';
 import { setupRoutes } from '../../routes/index.js';
 import { generateTestToken } from './auth-helper.js';
 import { pool } from '../../db/connection.js';
+import { isDbAvailable } from '../../test-utils/db-available.js';
 
 // Regression tests for GET /orders failing with:
 //   "invalid reference to FROM-clause entry for table \"orders\""
@@ -14,7 +15,10 @@ import { pool } from '../../db/connection.js';
 //
 // Runs against the real dev database; seeded orders are deleted afterwards.
 
-describe('GET /orders (integration)', () => {
+// Integration suites need the dev Postgres; skip (not fail) when it is down.
+const dbUp = await isDbAvailable();
+
+describe.skipIf(!dbUp)('GET /orders (integration)', () => {
   let app: Hono;
   let authToken: string;
   const createdOrderIds: string[] = [];
