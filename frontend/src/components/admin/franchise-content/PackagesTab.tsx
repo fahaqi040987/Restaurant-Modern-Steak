@@ -29,7 +29,10 @@ export function PackagesTab() {
 
   useEffect(() => {
     const pkgData = data?.packages as PackagesData | undefined;
-    if (pkgData?.packages) {
+    // Guard the shape: a payload edited into a non-array used to crash this
+    // editor with `pkgData.packages.map is not a function` — the one screen an
+    // admin needs in order to repair the data.
+    if (Array.isArray(pkgData?.packages)) {
       setPackages(pkgData.packages.map(p => ({
         ...createEmptyPackage(),
         ...p,
