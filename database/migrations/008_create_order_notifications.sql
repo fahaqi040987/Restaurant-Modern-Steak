@@ -16,10 +16,10 @@ CREATE TABLE IF NOT EXISTS order_notifications (
     CONSTRAINT fk_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_order_notifications_order_id ON order_notifications(order_id);
-CREATE INDEX idx_order_notifications_status ON order_notifications(status);
-CREATE INDEX idx_order_notifications_is_read ON order_notifications(is_read);
-CREATE INDEX idx_order_notifications_created_at ON order_notifications(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_order_notifications_order_id ON order_notifications(order_id);
+CREATE INDEX IF NOT EXISTS idx_order_notifications_status ON order_notifications(status);
+CREATE INDEX IF NOT EXISTS idx_order_notifications_is_read ON order_notifications(is_read);
+CREATE INDEX IF NOT EXISTS idx_order_notifications_created_at ON order_notifications(created_at DESC);
 
 -- Comment on table and columns
 COMMENT ON TABLE order_notifications IS 'Customer notifications for order status changes';

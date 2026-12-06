@@ -14,10 +14,11 @@ CREATE TABLE IF NOT EXISTS bio_link_profile (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
-CREATE UNIQUE INDEX idx_bio_link_profile_singleton ON bio_link_profile ((TRUE));
+CREATE UNIQUE INDEX IF NOT EXISTS idx_bio_link_profile_singleton ON bio_link_profile ((TRUE));
 
 INSERT INTO bio_link_profile (account_name, bio_text)
-VALUES ('Steak Kenangan', 'Premium steaks crafted with passion');
+VALUES ('Steak Kenangan', 'Premium steaks crafted with passion')
+ON CONFLICT DO NOTHING;
 
 -- Link items table
 CREATE TABLE IF NOT EXISTS bio_links (
@@ -32,8 +33,8 @@ CREATE TABLE IF NOT EXISTS bio_links (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
-CREATE INDEX idx_bio_links_is_active ON bio_links(is_active);
-CREATE INDEX idx_bio_links_sort_order ON bio_links(sort_order);
+CREATE INDEX IF NOT EXISTS idx_bio_links_is_active ON bio_links(is_active);
+CREATE INDEX IF NOT EXISTS idx_bio_links_sort_order ON bio_links(sort_order);
 
 -- Click analytics table
 CREATE TABLE IF NOT EXISTS bio_link_clicks (
@@ -45,8 +46,8 @@ CREATE TABLE IF NOT EXISTS bio_link_clicks (
     clicked_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
-CREATE INDEX idx_bio_link_clicks_link_id ON bio_link_clicks(link_id);
-CREATE INDEX idx_bio_link_clicks_clicked_at ON bio_link_clicks(clicked_at);
+CREATE INDEX IF NOT EXISTS idx_bio_link_clicks_link_id ON bio_link_clicks(link_id);
+CREATE INDEX IF NOT EXISTS idx_bio_link_clicks_clicked_at ON bio_link_clicks(clicked_at);
 
 -- Trigger for auto-updating updated_at
 CREATE OR REPLACE FUNCTION update_bio_link_updated_at()
@@ -57,10 +58,12 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS trg_bio_link_profile_updated_at ON bio_link_profile;
 CREATE TRIGGER trg_bio_link_profile_updated_at
     BEFORE UPDATE ON bio_link_profile
     FOR EACH ROW EXECUTE FUNCTION update_bio_link_updated_at();
 
+DROP TRIGGER IF EXISTS trg_bio_links_updated_at ON bio_links;
 CREATE TRIGGER trg_bio_links_updated_at
     BEFORE UPDATE ON bio_links
     FOR EACH ROW EXECUTE FUNCTION update_bio_link_updated_at();

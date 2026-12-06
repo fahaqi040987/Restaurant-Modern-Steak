@@ -4,17 +4,17 @@
 BEGIN;
 
 ALTER TABLE users
-  ADD COLUMN google_id UUID UNIQUE,
-  ADD COLUMN approval_status VARCHAR(20) DEFAULT 'pending'
+  ADD COLUMN IF NOT EXISTS google_id UUID UNIQUE,
+  ADD COLUMN IF NOT EXISTS approval_status VARCHAR(20) DEFAULT 'pending'
     CHECK (approval_status IN ('pending', 'approved', 'rejected')),
-  ADD COLUMN rejection_count INTEGER DEFAULT 0,
-  ADD COLUMN last_rejection_at TIMESTAMP WITH TIME ZONE,
-  ADD COLUMN google_linked_at TIMESTAMP WITH TIME ZONE;
+  ADD COLUMN IF NOT EXISTS rejection_count INTEGER DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS last_rejection_at TIMESTAMP WITH TIME ZONE,
+  ADD COLUMN IF NOT EXISTS google_linked_at TIMESTAMP WITH TIME ZONE;
 
 -- Indexes for performance
-CREATE INDEX idx_users_google_id ON users(google_id) WHERE google_id IS NOT NULL;
-CREATE INDEX idx_users_approval_status ON users(approval_status);
-CREATE INDEX idx_users_last_rejection ON users(last_rejection_at) WHERE last_rejection_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_users_google_id ON users(google_id) WHERE google_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_users_approval_status ON users(approval_status);
+CREATE INDEX IF NOT EXISTS idx_users_last_rejection ON users(last_rejection_at) WHERE last_rejection_at IS NOT NULL;
 
 -- Comments for documentation
 COMMENT ON COLUMN users.google_id IS 'Unique identifier from Google OAuth (UUID format derived from Google sub)';

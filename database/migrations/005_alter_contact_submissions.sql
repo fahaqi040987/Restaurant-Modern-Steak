@@ -18,7 +18,22 @@ BEGIN
 END $$;
 
 -- Migrate existing data: convert is_read to status
-UPDATE contact_submissions SET status = 'resolved' WHERE is_read = true AND status IS NULL;
+-- The legacy is_read column only exists on databases created before
+-- 003_create_contact_submissions.sql (which never declares it). Guard the
+-- UPDATE, otherwise the whole migration aborts with
+-- `column "is_read" does not exist`.
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'contact_submissions'
+          AND column_name = 'is_read'
+    ) THEN
+        UPDATE contact_submissions SET status = 'resolved' WHERE is_read = true AND status IS NULL;
+    END IF;
+END $$;
+
 UPDATE contact_submissions SET status = 'new' WHERE status IS NULL;
 
 -- Drop old columns if they exist

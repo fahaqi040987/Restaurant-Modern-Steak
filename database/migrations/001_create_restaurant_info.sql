@@ -30,6 +30,9 @@ CREATE TABLE IF NOT EXISTS restaurant_info (
 CREATE UNIQUE INDEX IF NOT EXISTS idx_restaurant_info_singleton ON restaurant_info ((true));
 
 -- Trigger for updated_at
+-- DROP first: database/init/01_schema.sql already creates this trigger on the
+-- same table, so a bare CREATE fails on any database bootstrapped from init/.
+DROP TRIGGER IF EXISTS update_restaurant_info_updated_at ON restaurant_info;
 CREATE TRIGGER update_restaurant_info_updated_at
     BEFORE UPDATE ON restaurant_info
     FOR EACH ROW

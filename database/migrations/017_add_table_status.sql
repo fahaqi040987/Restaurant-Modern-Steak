@@ -11,9 +11,21 @@
 ALTER TABLE dining_tables
 ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'available';
 
-ALTER TABLE dining_tables
-ADD CONSTRAINT dining_tables_status_check
-CHECK (status IN ('available', 'reserved', 'maintenance'));
+-- Existence-guarded: 0001_overrated_outlaw_kid.sql (drizzle) adds the same
+-- constraint, and a bare ADD fails with
+-- `constraint "dining_tables_status_check" ... already exists`.
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'dining_tables'::regclass
+          AND conname = 'dining_tables_status_check'
+    ) THEN
+        ALTER TABLE dining_tables
+        ADD CONSTRAINT dining_tables_status_check
+        CHECK (status IN ('available', 'reserved', 'maintenance'));
+    END IF;
+END $$;
 
 ALTER TABLE dining_tables
 ADD COLUMN IF NOT EXISTS status_note VARCHAR(200);

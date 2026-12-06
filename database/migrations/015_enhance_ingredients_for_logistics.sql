@@ -19,13 +19,27 @@ COMMENT ON COLUMN ingredients.category IS 'Category: Daging, Seafood, Sayur, Bua
 COMMENT ON COLUMN ingredients.storage_location IS 'Storage location: Chiller, Freezer, Dry Storage, Rack, Bar, Lainnya';
 COMMENT ON COLUMN ingredients.lead_time_days IS 'Lead time in days from default supplier';
 
--- Update unit CHECK constraint with more units
-ALTER TABLE ingredients
-DROP CONSTRAINT ingredients_unit_check;
+-- Update unit CHECK constraint with more units.
+-- Both statements are existence-guarded: whether `ingredients_unit_check` exists
+-- at all depends on which schema source created the table —
+-- database/init/03_ingredients.sql declares no CHECK, while
+-- migrations/003_add_ingredients.sql does.
+-- 'g' and 'l' are kept as legacy aliases because migrations/003 allowed them
+-- and older rows may still use those spellings.
+ALTER TABLE ingredients DROP CONSTRAINT IF EXISTS ingredients_unit_check;
 
-ALTER TABLE ingredients
-ADD CONSTRAINT ingredients_unit_check
-CHECK (unit IN ('kg', 'gram', 'liter', 'ml', 'pcs', 'pack', 'box', 'buah', 'ikat', 'ons', 'pon'));
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'ingredients'::regclass
+          AND conname = 'ingredients_unit_check'
+    ) THEN
+        ALTER TABLE ingredients
+        ADD CONSTRAINT ingredients_unit_check
+        CHECK (unit IN ('kg', 'gram', 'liter', 'ml', 'pcs', 'pack', 'box', 'buah', 'ikat', 'ons', 'pon', 'g', 'l'));
+    END IF;
+END $$;
 
 -- Update ingredient_stock_history to support more movement reasons
 ALTER TABLE ingredient_stock_history

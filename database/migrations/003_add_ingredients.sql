@@ -50,9 +50,10 @@ CREATE INDEX IF NOT EXISTS idx_ingredient_stock_history_ingredient_id ON ingredi
 CREATE INDEX IF NOT EXISTS idx_ingredient_stock_history_created_at ON ingredient_stock_history(created_at DESC);
 
 -- Create trigger for ingredients updated_at
-CREATE TRIGGER update_ingredients_updated_at 
-    BEFORE UPDATE ON ingredients 
-    FOR EACH ROW 
+DROP TRIGGER IF EXISTS update_ingredients_updated_at ON ingredients;
+CREATE TRIGGER update_ingredients_updated_at
+    BEFORE UPDATE ON ingredients
+    FOR EACH ROW
     EXECUTE FUNCTION update_updated_at_column();
 
 -- Add comments for documentation

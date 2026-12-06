@@ -1,7 +1,7 @@
 -- 012_create_franchise_content.sql
 -- Franchise dynamic content management (Vision & Mission, Packages, Investment)
 
-CREATE TABLE franchise_content (
+CREATE TABLE IF NOT EXISTS franchise_content (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   section VARCHAR(50) NOT NULL UNIQUE,
   content JSONB NOT NULL DEFAULT '{}',
@@ -10,7 +10,7 @@ CREATE TABLE franchise_content (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_franchise_content_section ON franchise_content(section);
+CREATE INDEX IF NOT EXISTS idx_franchise_content_section ON franchise_content(section);
 
 -- Seed with current hardcoded content from i18n files
 INSERT INTO franchise_content (section, content) VALUES
@@ -149,4 +149,5 @@ INSERT INTO franchise_content (section, content) VALUES
       "icon": "headphones"
     }
   ]
-}');
+}')
+ON CONFLICT (section) DO NOTHING;

@@ -22,6 +22,9 @@ CREATE INDEX IF NOT EXISTS idx_operating_hours_restaurant_id
     ON operating_hours (restaurant_info_id);
 
 -- Trigger for updated_at
+-- DROP first: database/init/01_schema.sql already creates this trigger on the
+-- same table, so a bare CREATE fails on any database bootstrapped from init/.
+DROP TRIGGER IF EXISTS update_operating_hours_updated_at ON operating_hours;
 CREATE TRIGGER update_operating_hours_updated_at
     BEFORE UPDATE ON operating_hours
     FOR EACH ROW

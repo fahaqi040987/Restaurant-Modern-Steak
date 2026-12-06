@@ -2,7 +2,7 @@
 -- Migration: 007_create_satisfaction_surveys.sql
 -- Created: 2024-12-31
 
-CREATE TABLE satisfaction_surveys (
+CREATE TABLE IF NOT EXISTS satisfaction_surveys (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     order_id UUID NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
     
@@ -32,10 +32,10 @@ CREATE TABLE satisfaction_surveys (
 );
 
 -- Indexes for analytics
-CREATE INDEX idx_satisfaction_surveys_order_id ON satisfaction_surveys(order_id);
-CREATE INDEX idx_satisfaction_surveys_overall_rating ON satisfaction_surveys(overall_rating);
-CREATE INDEX idx_satisfaction_surveys_submitted_at ON satisfaction_surveys(submitted_at DESC);
-CREATE INDEX idx_satisfaction_surveys_would_recommend ON satisfaction_surveys(would_recommend);
+CREATE INDEX IF NOT EXISTS idx_satisfaction_surveys_order_id ON satisfaction_surveys(order_id);
+CREATE INDEX IF NOT EXISTS idx_satisfaction_surveys_overall_rating ON satisfaction_surveys(overall_rating);
+CREATE INDEX IF NOT EXISTS idx_satisfaction_surveys_submitted_at ON satisfaction_surveys(submitted_at DESC);
+CREATE INDEX IF NOT EXISTS idx_satisfaction_surveys_would_recommend ON satisfaction_surveys(would_recommend);
 
 -- Comments
 COMMENT ON TABLE satisfaction_surveys IS 'Customer satisfaction feedback collected after order completion';
