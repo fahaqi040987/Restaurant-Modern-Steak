@@ -1,16 +1,20 @@
-// File: frontend/test/features/auth/google/GoogleLinkButton.test.tsx
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+// File: frontend/src/features/auth/google/GoogleLinkButton.test.tsx
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { GoogleLinkButton } from '@/features/auth/google/GoogleLinkButton';
 
 describe('GoogleLinkButton', () => {
   beforeEach(() => {
+    // Mock window.location so the OAuth redirect can be inspected
     delete (window as any).location;
-    (window as any).location = { href: '' };
-    (window as any).sessionStorage = {
-      setItem: vi.fn(),
-      getItem: vi.fn(),
-    };
+    (window as any).location = { href: '', origin: 'http://localhost:3000' };
+
+    vi.spyOn(Storage.prototype, 'setItem');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
 
   it('shows link button when not linked', () => {
@@ -20,12 +24,7 @@ describe('GoogleLinkButton', () => {
   });
 
   it('shows linked state when linked', () => {
-    render(
-      <GoogleLinkButton
-        linked={true}
-        googleEmail="test@example.com"
-      />
-    );
+    render(<GoogleLinkButton linked={true} googleEmail="test@example.com" />);
 
     expect(screen.getByText(/Google Account Linked/i)).toBeInTheDocument();
     expect(screen.getByText('test@example.com')).toBeInTheDocument();
@@ -33,18 +32,14 @@ describe('GoogleLinkButton', () => {
   });
 
   it('redirects to Google OAuth on link click', () => {
-    (import.meta as any).env.VITE_GOOGLE_CLIENT_ID = 'test-client-id';
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'test-client-id');
 
     render(<GoogleLinkButton linked={false} />);
 
-    const button = screen.getByRole('button', { name: /link google account/i });
-    fireEvent.click(button);
+    fireEvent.click(screen.getByRole('button', { name: /link google account/i }));
 
     expect(window.location.href).toContain('accounts.google.com');
-    expect((window as any).sessionStorage.setItem).toHaveBeenCalledWith(
-      'google_link_intent',
-      'true'
-    );
+    expect(sessionStorage.setItem).toHaveBeenCalledWith('google_link_intent', 'true');
   });
 
   it('shows confirmation dialog on unlink', () => {
@@ -59,11 +54,11 @@ describe('GoogleLinkButton', () => {
       />
     );
 
-    const unlinkButton = screen.getByRole('button', { name: /unlink/i });
-    fireEvent.click(unlinkButton);
+    fireEvent.click(screen.getByRole('button', { name: /unlink/i }));
 
     expect(confirmSpy).toHaveBeenCalledWith(
       expect.stringContaining('unlink your Google account')
     );
+    expect(onUnlink).toHaveBeenCalled();
   });
 });

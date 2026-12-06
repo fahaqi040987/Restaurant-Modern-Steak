@@ -39,7 +39,7 @@ vi.mock('@/api/client', () => ({
 }));
 
 import apiClient from '@/api/client';
-import { CustomerOrderPage } from '../order.$tableCode';
+import { CustomerOrderPage } from '@/routes/order.$tableCode';
 
 const ok = <T,>(data: T) => ({ success: true, message: 'ok', data });
 

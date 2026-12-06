@@ -1,4 +1,4 @@
-// File: frontend/test/features/auth/google/PendingApprovalPage.test.tsx
+// File: frontend/src/features/auth/google/PendingApprovalPage.test.tsx
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { PendingApprovalPage } from '@/features/auth/google/PendingApprovalPage';

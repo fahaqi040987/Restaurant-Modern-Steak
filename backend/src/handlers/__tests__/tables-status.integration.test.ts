@@ -179,4 +179,34 @@ describe.skipIf(!dbUp)('Table status reporting and release (integration)', () =>
     const rowsForTable = body.data.filter((t) => t.id === tableId);
     expect(rowsForTable).toHaveLength(1);
   });
+
+  // Regression: '/tables/status' and '/tables/by-location' used to be
+  // registered AFTER '/tables/:id', so Hono matched ':id' first and both
+  // endpoints answered 500 "invalid input syntax for type uuid: status".
+  it('serves /tables/status instead of matching the :id route', async () => {
+    const res = await app.request('/api/v1/tables/status', {
+      headers: { Authorization: `Bearer ${authToken}` },
+    });
+    expect(res.status).toBe(200);
+
+    const body = (await res.json()) as {
+      data: { total_tables: number; available_tables: number; by_location: unknown[] };
+    };
+    expect(typeof body.data.total_tables).toBe('number');
+    expect(Array.isArray(body.data.by_location)).toBe(true);
+  });
+
+  it('serves /tables/by-location instead of matching the :id route', async () => {
+    const res = await app.request('/api/v1/tables/by-location', {
+      headers: { Authorization: `Bearer ${authToken}` },
+    });
+    expect(res.status).toBe(200);
+  });
+
+  it('still serves a single table by uuid', async () => {
+    const res = await app.request(`/api/v1/tables/${tableId}`, {
+      headers: { Authorization: `Bearer ${authToken}` },
+    });
+    expect(res.status).toBe(200);
+  });
 });

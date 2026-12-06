@@ -1366,7 +1366,8 @@
         "name": "Signature Package",
         "description": "Exclusive experience for selected partners with privileges and full-time support.",
         "highlights": "Full menu, dedicated chef, custom design, premium marketing, priority support"
-      }
+      },
+      "popular": "Popular"
     },
     "investment": {
       "title": "Investment & Returns",

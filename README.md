@@ -168,7 +168,7 @@ See `backend/src/routes/index.ts` for the full API reference.
 - [x] Indonesian localization
 - [x] Dark/Light theme
 - [x] Inventory management
-- [x] E2E test suite
+- [x] E2E smoke suite (Playwright)
 - [ ] Mobile apps (planned)
 
 ## Configuration
@@ -184,22 +184,35 @@ DB_PASSWORD: postgres
 DB_NAME: restaurant
 JWT_SECRET: your-secret-key
 
-# Frontend
-VITE_API_URL: http://localhost:8080
+# Frontend (must include the /api/v1 prefix — the client appends paths to it)
+VITE_API_URL: http://localhost:8080/api/v1
 ```
 
 ## Testing
 
 ```bash
-# Run E2E tests
-npx playwright test
+make dev                                   # Postgres + backend + frontend
 
-# Run frontend unit tests
-cd frontend && npm run test
+# Unit tests (no database needed)
+cd frontend && npm run type-check && npm run lint && npm run test:run
+cd backend  && npm run typecheck && npm test
 
-# Run backend tests (DB-backed integration suites skip when Postgres is down)
-cd backend && npm test
+# End-to-end tests (Playwright, run from the repo root)
+npm run test:e2e          # headless
+npm run test:e2e:ui       # interactive
 ```
+
+Notes:
+
+- Backend integration suites (`*.integration.test.ts`) need Postgres on
+  `localhost:5432`. Without it they **skip** with a warning instead of failing;
+  start the dev stack with `make dev` to run them for real.
+- The E2E suite starts the API and the Vite dev server itself (see
+  `playwright.config.ts`), reusing any server already listening. It needs the
+  dev seed users — override with `E2E_ADMIN_USER` / `E2E_ADMIN_PASSWORD` — and it
+  **writes** a contact submission row for the franchise form test.
+- Playwright lives in the root `package.json`; always run it from the repo root
+  so a single copy of `@playwright/test` is loaded.
 
 ## Production Deployment
 

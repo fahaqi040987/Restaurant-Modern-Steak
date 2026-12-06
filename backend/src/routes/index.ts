@@ -122,10 +122,14 @@ export function setupRoutes(app: Hono) {
   protectedRoutes.get('/categories/:id/products', getProductsByCategory);
 
   // Tables (read-only for all authenticated users)
+  // NOTE: the static paths MUST be registered before '/tables/:id' — Hono
+  // matches in registration order, so ':id' would otherwise swallow
+  // '/tables/status' and '/tables/by-location' and fail with
+  // `invalid input syntax for type uuid: "status"`.
   protectedRoutes.get('/tables', getTables);
-  protectedRoutes.get('/tables/:id', getTable);
   protectedRoutes.get('/tables/by-location', getTablesByLocation);
   protectedRoutes.get('/tables/status', getTableStatus);
+  protectedRoutes.get('/tables/:id', getTable);
 
   // Orders (general view for all authenticated users)
   protectedRoutes.get('/orders', getOrders);
